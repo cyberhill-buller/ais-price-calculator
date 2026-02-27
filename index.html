@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Solutions Price Calculator</title>
+<style>
+  :root {
+    --primary: #1a2744;
+    --accent: #2e6bcd;
+    --accent-light: #e8f0fe;
+    --green: #1a8754;
+    --green-light: #d1f5e0;
+    --border: #d0d5dd;
+    --bg: #f5f7fa;
+    --card-bg: #ffffff;
+    --text: #1a2744;
+    --text-muted: #5a6a80;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-lg: 0 4px 16px rgba(0,0,0,0.10);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 28px 0 22px;
+    text-align: center;
+  }
+  header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; }
+  header p { font-size: 0.9rem; opacity: 0.7; margin-top: 4px; }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+
+  /* Product Toggle */
+  .product-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+    justify-content: center;
+  }
+  .product-btn {
+    padding: 10px 28px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--text-muted);
+  }
+  .product-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+  .product-btn:hover:not(.active) { border-color: #aab4c2; }
+
+  /* Section Card */
+  .section {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .section-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .section-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .badge-annual { background: #e0f2fe; color: #0369a1; }
+  .badge-onetime { background: #fef3c7; color: #92400e; }
+
+  /* Tier Cards */
+  .tiers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+  }
+  .tier {
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .tier:hover { border-color: #aab4c2; }
+  .tier.selected {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+  .tier.disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .tier-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 2px; }
+  .tier-sku { font-size: 0.72rem; color: var(--text-muted); font-family: monospace; margin-bottom: 8px; }
+  .tier-price { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
+  .tier-price span { font-size: 0.75rem; font-weight: 500; color: var(--text-muted); }
+  .tier-detail { font-size: 0.78rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
+
+  /* Additional Assets */
+  .addon-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 14px;
+    padding: 14px;
+    background: var(--bg);
+    border-radius: 8px;
+  }
+  .addon-row label { font-size: 0.88rem; font-weight: 600; }
+  .addon-row input[type="number"] {
+    width: 90px;
+    padding: 7px 10px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    text-align: center;
+  }
+  .addon-row input[type="number"]:focus { outline: none; border-color: var(--accent); }
+  .addon-cost { font-weight: 700; color: var(--accent); font-size: 0.9rem; margin-left: auto; }
+
+  /* Data Ingest Section */
+  .data-ingest-qty {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 12px;
+    background: var(--bg);
+    border-radius: 8px;
+  }
+  .data-ingest-qty label { font-size: 0.88rem; font-weight: 600; }
+  .data-ingest-qty input[type="number"] {
+    width: 80px;
+    padding: 7px 10px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    text-align: center;
+  }
+  .data-ingest-qty input[type="number"]:focus { outline: none; border-color: var(--accent); }
+
+  /* Contract Toggle */
+  .contract-section {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .contract-left { display: flex; align-items: center; gap: 14px; }
+  .contract-label { font-weight: 700; font-size: 0.95rem; }
+  .contract-sub { font-size: 0.8rem; color: var(--text-muted); }
+  .toggle-switch {
+    position: relative;
+    width: 50px;
+    height: 28px;
+  }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0;
+    background: #ccc;
+    border-radius: 28px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .toggle-slider:before {
+    content: '';
+    position: absolute;
+    height: 22px; width: 22px;
+    left: 3px; bottom: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: 0.2s;
+  }
+  .toggle-switch input:checked + .toggle-slider { background: var(--green); }
+  .toggle-switch input:checked + .toggle-slider:before { transform: translateX(22px); }
+  .discount-badge {
+    background: var(--green-light);
+    color: var(--green);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-left: 8px;
+  }
+
+  /* Summary */
+  .summary {
+    background: var(--primary);
+    color: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: 28px;
+    position: sticky;
+    bottom: 20px;
+  }
+  .summary h3 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.06em; }
+  .summary-lines { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+  .summary-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+  }
+  .summary-line .label { opacity: 0.75; }
+  .summary-line .value { font-weight: 600; }
+  .summary-line.discount .value { color: #6ee7b7; }
+  .summary-divider {
+    border: none;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    margin: 4px 0;
+  }
+  .summary-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .summary-total .label { font-size: 0.95rem; font-weight: 600; }
+  .summary-total .value { font-size: 1.7rem; font-weight: 800; }
+  .summary-sub { font-size: 0.75rem; opacity: 0.55; text-align: right; margin-top: 2px; }
+
+  .summary-columns {
+    display: flex;
+    gap: 32px;
+  }
+  .summary-col { flex: 1; }
+  .summary-col h4 {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.6;
+    margin-bottom: 8px;
+  }
+
+  /* Empty state */
+  .empty-hint {
+    text-align: center;
+    padding: 20px;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+  }
+
+  @media (max-width: 600px) {
+    .tiers { grid-template-columns: 1fr 1fr; }
+    .summary-columns { flex-direction: column; gap: 16px; }
+    .contract-section { flex-direction: column; gap: 12px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AI Solutions Price Calculator</h1>
+  <p>Configure your package and get an instant quote</p>
+</header>
+
+<div class="container">
+
+  <!-- Product Selection -->
+  <div class="product-toggle">
+    <button class="product-btn active" data-product="cerebro" onclick="selectProduct('cerebro')">Cerebro</button>
+    <button class="product-btn" data-product="wolverine" onclick="selectProduct('wolverine')">Wolverine</button>
+  </div>
+
+  <!-- 1. Subscription -->
+  <div class="section" id="section-subscription">
+    <div class="section-header">
+      <div class="section-title">1. Subscription</div>
+      <span class="section-badge badge-annual">Recurring Annually</span>
+    </div>
+    <div class="tiers" id="tiers-subscription"></div>
+    <!-- Wolverine: Additional Assets addon -->
+    <div class="addon-row" id="addon-assets" style="display:none;">
+      <label>Additional Assets:</label>
+      <input type="number" id="extra-assets" min="0" max="500" value="0" oninput="recalculate()">
+      <span id="asset-rate-label" style="font-size:0.82rem;color:var(--text-muted);">@ $5,000 each</span>
+      <span class="addon-cost" id="addon-assets-cost">$0</span>
+    </div>
+    <!-- Cerebro: Additional DSOs addon -->
+    <div class="addon-row" id="addon-dso" style="display:none;">
+      <label>Additional DSOs (above 5,000):</label>
+      <input type="number" id="extra-dso" min="0" max="1000000" value="0" step="1000" oninput="recalculate()">
+      <span id="dso-rate-label" style="font-size:0.82rem;color:var(--text-muted);">@ $3/DSO</span>
+      <span class="addon-cost" id="addon-dso-cost">$0</span>
+    </div>
+  </div>
+
+  <!-- 2. Support & Maintenance -->
+  <div class="section" id="section-support">
+    <div class="section-header">
+      <div class="section-title">2. Support &amp; Maintenance</div>
+      <span class="section-badge badge-annual">Recurring Annually</span>
+    </div>
+    <div class="tiers" id="tiers-support"></div>
+  </div>
+
+  <!-- 3. Setup & Configuration -->
+  <div class="section" id="section-setup">
+    <div class="section-header">
+      <div class="section-title">3. Setup &amp; Configuration</div>
+      <span class="section-badge badge-onetime">One-Time</span>
+    </div>
+    <div class="tiers" id="tiers-setup"></div>
+  </div>
+
+  <!-- 4. Data Ingest (Wolverine Deluxe only) -->
+  <div class="section" id="section-data" style="display:none;">
+    <div class="section-header">
+      <div class="section-title">4. Data Ingest &amp; Storage</div>
+      <span class="section-badge badge-onetime">One-Time &middot; Deluxe Only</span>
+    </div>
+    <div class="tiers" id="tiers-data"></div>
+    <div class="data-ingest-qty" id="data-qty-row" style="display:none;">
+      <label>Number of Data Sources:</label>
+      <input type="number" id="data-source-count" min="1" max="20" value="1" oninput="recalculate()">
+      <span class="addon-cost" id="data-source-cost">$0</span>
+    </div>
+  </div>
+
+  <!-- Contract Term -->
+  <div class="contract-section">
+    <div class="contract-left">
+      <label class="toggle-switch">
+        <input type="checkbox" id="three-year-toggle" onchange="recalculate()">
+        <span class="toggle-slider"></span>
+      </label>
+      <div>
+        <div class="contract-label">3-Year Contract <span class="discount-badge">SAVE 15%</span></div>
+        <div class="contract-sub">15% discount on Subscription &amp; Support &amp; Maintenance</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary" id="summary">
+    <h3>Quote Summary</h3>
+    <div class="summary-columns">
+      <div class="summary-col">
+        <h4>Annual Recurring</h4>
+        <div class="summary-lines" id="summary-annual"></div>
+      </div>
+      <div class="summary-col">
+        <h4>One-Time</h4>
+        <div class="summary-lines" id="summary-onetime"></div>
+      </div>
+    </div>
+    <hr class="summary-divider" style="margin:14px 0;">
+    <div class="summary-columns">
+      <div class="summary-col">
+        <div class="summary-total">
+          <span class="label">Annual Total</span>
+          <span class="value" id="total-annual">$0</span>
+        </div>
+        <div class="summary-sub" id="total-annual-note"></div>
+      </div>
+      <div class="summary-col">
+        <div class="summary-total">
+          <span class="label">One-Time Total</span>
+          <span class="value" id="total-onetime">$0</span>
+        </div>
+      </div>
+    </div>
+    <hr class="summary-divider" style="margin:14px 0;">
+    <div class="summary-total">
+      <span class="label">Year 1 Total</span>
+      <span class="value" id="total-year1">$0</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Product-specific data ──────────────────────────────────────────
+
+const CEREBRO = {
+  subscription: [
+    { id: 'silver',      sku: 'CER-SLV-1',   name: 'Silver',     domains: 1,   price: 165000, dsoRate: 3  },
+    { id: 'gold',        sku: 'CER-GLD-1',    name: 'Gold',       domains: 2,   price: 330000, dsoRate: 6  },
+    { id: 'platinum',    sku: 'CER-PLT-1',    name: 'Platinum',   domains: 3,   price: 495000, dsoRate: 9  },
+    { id: 'palladium',   sku: 'CER-PLD-1',    name: 'Palladium',  domains: 4,   price: 660000, dsoRate: 12 },
+    { id: 'palladiump',  sku: 'CER-PLDP-1',   name: 'Palladium+', domains: '5+', price: 825000, dsoRate: 15 },
+  ],
+  support: [
+    { id: 'ruby',     sku: 'CER-SM-RUB-1', name: 'Ruby',     price: 150000, eng: '.25 FTE' },
+    { id: 'sapphire', sku: 'CER-SM-SAP-1', name: 'Sapphire', price: 300000, eng: '.5 FTE'  },
+    { id: 'emerald',  sku: 'CER-SM-EMR-1', name: 'Emerald',  price: 450000, eng: '.75 FTE' },
+    { id: 'diamond',  sku: 'CER-SM-DMD-1', name: 'Diamond',  price: 600000, eng: '1 FTE'   },
+  ],
+  setup: [
+    { id: 'iridium',   sku: 'CER-SC-IRI-1', name: 'Iridium',   price: 51000,  hours: 170  },
+    { id: 'rhodium',   sku: 'CER-SC-RHO-1', name: 'Rhodium',   price: 102000, hours: 340  },
+    { id: 'osmium',    sku: 'CER-SC-OSM-1', name: 'Osmium',    price: 204000, hours: 680  },
+    { id: 'ruthenium', sku: 'CER-SC-RUT-1', name: 'Ruthenium', price: 408000, hours: 1360 },
+  ],
+};
+
+const WOLVERINE = {
+  subscription: [
+    { id: 'basic',    sku: 'WOLV-BASC-1-#', name: 'Basic',    assets: 5,  servers: 1, price: 175000, assetAdd: 5000, tier: 'basic',   specs: '' },
+    { id: 'standard', sku: 'WOLV-STND-1-#', name: 'Standard', assets: 15, servers: 1, price: 225000, assetAdd: 1000, tier: 'basic',   specs: '' },
+    { id: 'premium',  sku: 'WOLV-PREM-1-#', name: 'Premium',  assets: 25, servers: 2, price: 450000, assetAdd: 0,    tier: 'premium', specs: '2nd server for what-if & modeling' },
+    { id: 'deluxe',   sku: 'WOLV-DLUX-1-#', name: 'Deluxe',   assets: 50, servers: 3, price: 550000, assetAdd: 0,    tier: 'premium', specs: '3rd server for staging inputs; includes data & cost' },
+  ],
+  support: [
+    { id: 'ruby',     sku: 'WOLV-SM-RUB-1', name: 'Ruby',     price: 150000, eng: '.25 FTE', requires: 'basic'   },
+    { id: 'sapphire', sku: 'WOLV-SM-SAP-1', name: 'Sapphire', price: 300000, eng: '.5 FTE',  requires: 'basic'   },
+    { id: 'emerald',  sku: 'WOLV-SM-EMR-1', name: 'Emerald',  price: 400000, eng: '.75 FTE', requires: 'premium' },
+    { id: 'diamond',  sku: 'WOLV-SM-DMD-1', name: 'Diamond',  price: 500000, eng: '1 FTE',   requires: 'premium' },
+  ],
+  setup: [
+    { id: 'iridium',   sku: 'WOLV-SC-IRI-1', name: 'Iridium',   price: 51000,  assetsConfig: 'Up to 15', users: 'Up to 10',  requires: 'basic'   },
+    { id: 'rhodium',   sku: 'WOLV-SC-RHO-1', name: 'Rhodium',   price: 102000, assetsConfig: 'Up to 15', users: 'Up to 25',  requires: 'basic'   },
+    { id: 'osmium',    sku: 'WOLV-SC-OSM-1', name: 'Osmium',    price: 204000, assetsConfig: 'Up to 50', users: 'Unlimited', requires: 'premium' },
+    { id: 'ruthenium', sku: 'WOLV-SC-RUT-1', name: 'Ruthenium', price: 408000, assetsConfig: 'Up to 50', users: 'Unlimited', requires: 'premium' },
+  ],
+  data: [
+    { id: 'gold',     sku: 'WOLV-DS-GOLD-1-#', name: 'Gold',     price: 150000, sources: 'Up to 2', throughput: 'Up to 5 GB/day'  },
+    { id: 'platinum', sku: 'WOLV-DS-PLAT-1-#', name: 'Platinum', price: 250000, sources: 'Up to 5', throughput: 'Up to 15 GB/day' },
+  ],
+};
+
+function getData() { return state.product === 'cerebro' ? CEREBRO : WOLVERINE; }
+
+// ── State ──────────────────────────────────────────────────────────
+
+let state = {
+  product: 'cerebro',
+  subscription: null,
+  support: null,
+  setup: null,
+  data: null,
+  extraAssets: 0,
+  extraDso: 0,
+  dataSources: 1,
+  threeYear: false,
+};
+
+// ── Helpers ────────────────────────────────────────────────────────
+
+function fmt(n) {
+  return '$' + n.toLocaleString('en-US');
+}
+
+function selectProduct(p) {
+  state.product = p;
+  state.subscription = null;
+  state.support = null;
+  state.setup = null;
+  state.data = null;
+  state.extraAssets = 0;
+  state.extraDso = 0;
+  state.dataSources = 1;
+  document.getElementById('extra-assets').value = 0;
+  document.getElementById('extra-dso').value = 0;
+  document.getElementById('data-source-count').value = 1;
+  document.querySelectorAll('.product-btn').forEach(b => b.classList.toggle('active', b.dataset.product === p));
+  render();
+}
+
+function selectTier(section, id) {
+  if (state[section] === id) {
+    state[section] = null;
+  } else {
+    state[section] = id;
+  }
+
+  const D = getData();
+
+  // When subscription changes, validate dependent selections
+  if (section === 'subscription') {
+    if (state.product === 'wolverine') {
+      const sub = D.subscription.find(s => s.id === state.subscription);
+      const subTier = sub ? sub.tier : null;
+      // Clear support if incompatible
+      if (state.support) {
+        const sup = D.support.find(s => s.id === state.support);
+        if (sup && sup.requires && sup.requires !== subTier) state.support = null;
+      }
+      // Clear setup if incompatible
+      if (state.setup) {
+        const su = D.setup.find(s => s.id === state.setup);
+        if (su && su.requires && su.requires !== subTier) state.setup = null;
+      }
+      // Clear data if not deluxe
+      if (state.subscription !== 'deluxe') {
+        state.data = null;
+        state.dataSources = 1;
+      }
+    }
+    // Cerebro has no tier restrictions, so no clearing needed
+  }
+
+  render();
+}
+
+// ── Render ─────────────────────────────────────────────────────────
+
+function render() {
+  renderSubscription();
+  renderSupport();
+  renderSetup();
+  renderData();
+  recalculate();
+}
+
+function renderSubscription() {
+  const D = getData();
+  const container = document.getElementById('tiers-subscription');
+
+  if (state.product === 'cerebro') {
+    // Cerebro: DSO-based tiers
+    container.innerHTML = D.subscription.map(s => {
+      const sel = state.subscription === s.id ? 'selected' : '';
+      return `<div class="tier ${sel}" onclick="selectTier('subscription','${s.id}')">
+        <div class="tier-name">${s.name}</div>
+        <div class="tier-sku">${s.sku}</div>
+        <div class="tier-price">${fmt(s.price)} <span>/yr</span></div>
+        <div class="tier-detail">${s.domains} domain${s.domains === 1 ? '' : 's'} &middot; Includes 5K DSOs<br>+${fmt(s.dsoRate)}/DSO above 5K</div>
+      </div>`;
+    }).join('');
+
+    // Show DSO addon when a tier is selected
+    const sub = D.subscription.find(s => s.id === state.subscription);
+    const dsoRow = document.getElementById('addon-dso');
+    const assetRow = document.getElementById('addon-assets');
+    assetRow.style.display = 'none';
+    if (sub) {
+      dsoRow.style.display = 'flex';
+      document.getElementById('dso-rate-label').textContent = `@ ${fmt(sub.dsoRate)}/DSO`;
+    } else {
+      dsoRow.style.display = 'none';
+      document.getElementById('extra-dso').value = 0;
+      state.extraDso = 0;
+    }
+  } else {
+    // Wolverine: Asset-based tiers
+    container.innerHTML = D.subscription.map(s => {
+      const sel = state.subscription === s.id ? 'selected' : '';
+      const addonText = s.assetAdd > 0 ? `+${fmt(s.assetAdd)}/asset` : 'Unlimited add-ons';
+      return `<div class="tier ${sel}" onclick="selectTier('subscription','${s.id}')">
+        <div class="tier-name">${s.name}</div>
+        <div class="tier-sku">${s.sku}</div>
+        <div class="tier-price">${fmt(s.price)} <span>/yr</span></div>
+        <div class="tier-detail">${s.assets} assets &middot; ${s.servers} server${s.servers > 1 ? 's' : ''}<br>${addonText}</div>
+        ${s.specs ? `<div class="tier-detail" style="margin-top:4px;font-style:italic;">${s.specs}</div>` : ''}
+      </div>`;
+    }).join('');
+
+    // Show asset addon for Basic/Standard
+    const sub = D.subscription.find(s => s.id === state.subscription);
+    const assetRow = document.getElementById('addon-assets');
+    const dsoRow = document.getElementById('addon-dso');
+    dsoRow.style.display = 'none';
+    if (sub && sub.assetAdd > 0) {
+      assetRow.style.display = 'flex';
+      document.getElementById('asset-rate-label').textContent = `@ ${fmt(sub.assetAdd)} each`;
+    } else {
+      assetRow.style.display = 'none';
+      document.getElementById('extra-assets').value = 0;
+      state.extraAssets = 0;
+    }
+  }
+}
+
+function renderSupport() {
+  const D = getData();
+  const container = document.getElementById('tiers-support');
+
+  if (state.product === 'cerebro') {
+    // Cerebro: No tier restrictions on S&M
+    container.innerHTML = D.support.map(s => {
+      const sel = state.support === s.id ? 'selected' : '';
+      return `<div class="tier ${sel}" onclick="selectTier('support','${s.id}')">
+        <div class="tier-name">${s.name}</div>
+        <div class="tier-sku">${s.sku}</div>
+        <div class="tier-price">${fmt(s.price)} <span>/yr</span></div>
+        <div class="tier-detail">${s.eng} Engineering Support</div>
+      </div>`;
+    }).join('');
+  } else {
+    // Wolverine: Tier-restricted S&M
+    const sub = D.subscription.find(s => s.id === state.subscription);
+    const subTier = sub ? sub.tier : null;
+    container.innerHTML = D.support.map(s => {
+      const disabled = subTier && s.requires !== subTier ? 'disabled' : '';
+      const sel = state.support === s.id ? 'selected' : '';
+      const reqLabel = s.requires === 'basic' ? 'Basic / Standard' : 'Premium / Deluxe';
+      return `<div class="tier ${sel} ${disabled}" onclick="selectTier('support','${s.id}')">
+        <div class="tier-name">${s.name}</div>
+        <div class="tier-sku">${s.sku}</div>
+        <div class="tier-price">${fmt(s.price)} <span>/yr</span></div>
+        <div class="tier-detail">${s.eng} Engineering Support<br>Requires: ${reqLabel}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function renderSetup() {
+  const D = getData();
+  const container = document.getElementById('tiers-setup');
+
+  if (state.product === 'cerebro') {
+    // Cerebro: No tier restrictions, shows est. hours
+    container.innerHTML = D.setup.map(s => {
+      const sel = state.setup === s.id ? 'selected' : '';
+      return `<div class="tier ${sel}" onclick="selectTier('setup','${s.id}')">
+        <div class="tier-name">${s.name}</div>
+        <div class="tier-sku">${s.sku}</div>
+        <div class="tier-price">${fmt(s.price)}</div>
+        <div class="tier-detail">Est. ${s.hours.toLocaleString()} hours</div>
+      </div>`;
+    }).join('');
+  } else {
+    // Wolverine: Tier-restricted Setup
+    const sub = D.subscription.find(s => s.id === state.subscription);
+    const subTier = sub ? sub.tier : null;
+    container.innerHTML = D.setup.map(s => {
+      const disabled = subTier && s.requires !== subTier ? 'disabled' : '';
+      const sel = state.setup === s.id ? 'selected' : '';
+      const reqLabel = s.requires === 'basic' ? 'Basic / Standard' : 'Premium / Deluxe';
+      return `<div class="tier ${sel} ${disabled}" onclick="selectTier('setup','${s.id}')">
+        <div class="tier-name">${s.name}</div>
+        <div class="tier-sku">${s.sku}</div>
+        <div class="tier-price">${fmt(s.price)}</div>
+        <div class="tier-detail">${s.assetsConfig} assets &middot; ${s.users} users<br>Requires: ${reqLabel}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function renderData() {
+  const section = document.getElementById('section-data');
+  const show = state.product === 'wolverine' && state.subscription === 'deluxe';
+  section.style.display = show ? 'block' : 'none';
+  if (!show) return;
+
+  const D = getData();
+  const container = document.getElementById('tiers-data');
+  container.innerHTML = D.data.map(s => {
+    const sel = state.data === s.id ? 'selected' : '';
+    return `<div class="tier ${sel}" onclick="selectTier('data','${s.id}')">
+      <div class="tier-name">${s.name}</div>
+      <div class="tier-sku">${s.sku}</div>
+      <div class="tier-price">${fmt(s.price)} <span>/source</span></div>
+      <div class="tier-detail">${s.sources} sources &middot; ${s.throughput}</div>
+    </div>`;
+  }).join('');
+
+  const qtyRow = document.getElementById('data-qty-row');
+  qtyRow.style.display = state.data ? 'flex' : 'none';
+}
+
+// ── Recalculate ────────────────────────────────────────────────────
+
+function recalculate() {
+  const D = getData();
+  state.extraAssets = parseInt(document.getElementById('extra-assets').value) || 0;
+  state.extraDso = parseInt(document.getElementById('extra-dso').value) || 0;
+  state.dataSources = parseInt(document.getElementById('data-source-count').value) || 1;
+  state.threeYear = document.getElementById('three-year-toggle').checked;
+
+  let annualLines = [];
+  let onetimeLines = [];
+  let annualTotal = 0;
+  let onetimeTotal = 0;
+  let discountAmount = 0;
+
+  // Subscription
+  const sub = D.subscription.find(s => s.id === state.subscription);
+  if (sub) {
+    annualLines.push({ label: `Subscription: ${sub.name}`, value: sub.price });
+    annualTotal += sub.price;
+
+    if (state.product === 'cerebro') {
+      // Additional DSOs
+      if (state.extraDso > 0) {
+        const dsoCost = state.extraDso * sub.dsoRate;
+        annualLines.push({ label: `+${state.extraDso.toLocaleString()} Additional DSOs`, value: dsoCost });
+        annualTotal += dsoCost;
+        document.getElementById('addon-dso-cost').textContent = fmt(dsoCost);
+      } else {
+        document.getElementById('addon-dso-cost').textContent = '$0';
+      }
+    } else {
+      // Wolverine: Additional assets
+      if (sub.assetAdd > 0 && state.extraAssets > 0) {
+        const addonCost = state.extraAssets * sub.assetAdd;
+        annualLines.push({ label: `+${state.extraAssets} Additional Asset${state.extraAssets > 1 ? 's' : ''}`, value: addonCost });
+        annualTotal += addonCost;
+        document.getElementById('addon-assets-cost').textContent = fmt(addonCost);
+      } else {
+        document.getElementById('addon-assets-cost').textContent = '$0';
+      }
+    }
+  }
+
+  // Support
+  const sup = D.support.find(s => s.id === state.support);
+  if (sup) {
+    annualLines.push({ label: `Support: ${sup.name}`, value: sup.price });
+    annualTotal += sup.price;
+  }
+
+  // 3-year discount (applies to subscription + S&M annual costs)
+  if (state.threeYear && annualTotal > 0) {
+    discountAmount = Math.round(annualTotal * 0.15);
+    annualLines.push({ label: '3-Year Discount (15%)', value: -discountAmount, discount: true });
+    annualTotal -= discountAmount;
+  }
+
+  // Setup (one-time)
+  const su = D.setup.find(s => s.id === state.setup);
+  if (su) {
+    onetimeLines.push({ label: `Setup: ${su.name}`, value: su.price });
+    onetimeTotal += su.price;
+  }
+
+  // Data Ingest (Wolverine only)
+  if (state.product === 'wolverine' && state.data) {
+    const d = D.data.find(s => s.id === state.data);
+    if (d) {
+      const dataCost = d.price * state.dataSources;
+      onetimeLines.push({ label: `Data Ingest: ${d.name} x${state.dataSources}`, value: dataCost });
+      onetimeTotal += dataCost;
+      document.getElementById('data-source-cost').textContent = fmt(dataCost);
+    }
+  }
+
+  // Render summary
+  const annualEl = document.getElementById('summary-annual');
+  const onetimeEl = document.getElementById('summary-onetime');
+
+  if (annualLines.length === 0) {
+    annualEl.innerHTML = '<div class="empty-hint">Select a subscription to begin</div>';
+  } else {
+    annualEl.innerHTML = annualLines.map(l =>
+      `<div class="summary-line ${l.discount ? 'discount' : ''}">
+        <span class="label">${l.label}</span>
+        <span class="value">${l.discount ? '-' + fmt(Math.abs(l.value)) : fmt(l.value)}</span>
+      </div>`
+    ).join('');
+  }
+
+  if (onetimeLines.length === 0) {
+    onetimeEl.innerHTML = '<div class="empty-hint">No one-time items selected</div>';
+  } else {
+    onetimeEl.innerHTML = onetimeLines.map(l =>
+      `<div class="summary-line">
+        <span class="label">${l.label}</span>
+        <span class="value">${fmt(l.value)}</span>
+      </div>`
+    ).join('');
+  }
+
+  document.getElementById('total-annual').textContent = fmt(annualTotal);
+  document.getElementById('total-onetime').textContent = fmt(onetimeTotal);
+  document.getElementById('total-year1').textContent = fmt(annualTotal + onetimeTotal);
+
+  const noteEl = document.getElementById('total-annual-note');
+  if (state.threeYear && annualTotal > 0) {
+    noteEl.textContent = `3-year total: ${fmt(annualTotal * 3)} (saving ${fmt(discountAmount * 3)})`;
+  } else {
+    noteEl.textContent = '';
+  }
+}
+
+// Init
+render();
+</script>
+
+</body>
+</html>
